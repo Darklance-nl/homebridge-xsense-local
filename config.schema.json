@@ -1,0 +1,28 @@
+{
+  "pluginAlias": "XSenseLocal",
+  "pluginType": "platform",
+  "singular": true,
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": { "title": "Naam", "type": "string", "default": "X-Sense Local", "required": true },
+      "port": { "title": "MQTT-poort", "type": "integer", "default": 1883, "minimum": 1, "maximum": 65535, "description": "Kies een andere poort, zoals 1884, als er al een MQTT-broker op dit apparaat draait." },
+      "username": { "title": "Gebruikersnaam", "type": "string", "default": "xsense", "required": true },
+      "password": { "title": "Wachtwoord", "type": "string", "required": true, "minLength": 8, "description": "Verzin zelf een wachtwoord. Vul hetzelfde in de X-Sense-app in. Gebruik niet je X-Sense-wachtwoord." },
+      "selfTestSwitch": { "title": "Knop voor zelftest tonen", "type": "boolean", "default": false },
+      "muteSwitch": { "title": "Knop voor alarm dempen tonen", "type": "boolean", "default": false },
+      "devices": {
+        "title": "Melders (optioneel)",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "title": "Nummer van de melder", "type": "string", "placeholder": "00000003", "description": "Staat in het Homebridge-logboek." },
+            "name": { "title": "Naam", "type": "string", "placeholder": "Overloop" },
+            "ignore": { "title": "Niet in HomeKit tonen", "type": "boolean", "default": false }
+          }
+        }
+      }
+    }
+  }
+}

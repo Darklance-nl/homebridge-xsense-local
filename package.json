@@ -1,0 +1,17 @@
+{
+  "name": "homebridge-xsense-local",
+  "displayName": "X-Sense Local",
+  "version": "0.1.0",
+  "description": "Local, cloud-free X-Sense smoke, CO and heat alarms in HomeKit through the SBS50 base station.",
+  "main": "index.js",
+  "license": "MIT",
+  "author": "Darklance-nl",
+  "homepage": "https://github.com/Darklance-nl/homebridge-xsense-local#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/Darklance-nl/homebridge-xsense-local.git" },
+  "bugs": { "url": "https://github.com/Darklance-nl/homebridge-xsense-local/issues" },
+  "keywords": ["homebridge-plugin", "homebridge", "homekit", "x-sense", "xsense", "sbs50", "smoke", "carbon-monoxide", "mqtt", "local"],
+  "engines": { "node": ">=18.20.0", "homebridge": "^1.8.0 || ^2.0.0" },
+  "files": ["index.js", "lib", "config.schema.json", "README.md", "README.nl.md", "LICENSE", "LICENSE-THIRD-PARTY"],
+  "scripts": { "test": "node --test test/homebridge.test.js" },
+  "devDependencies": { "@homebridge/hap-nodejs": "^2.4.0", "mqtt": "^5.0.0" }
+}
