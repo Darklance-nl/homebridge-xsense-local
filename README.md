@@ -35,7 +35,12 @@ npm install git+https://github.com/Darklance-nl/homebridge-xsense-local.git
 1. Open the plugin settings in Homebridge, make up a password and restart Homebridge. Do not use your X-Sense password.
 2. In the X-Sense app, open the base station settings and choose "Connect to Home Assistant".
 3. Enter the IP address of Homebridge, the port (1883), user name `xsense` and the password you made up.
-4. The alarms appear within about a minute. Their numbers are shown in the Homebridge log.
+4. Tap save ("Opslaan"). The MQTT status should change to connected.
+5. The alarms appear within about a minute. Their numbers are shown in the Homebridge log.
+
+<img src="docs/xsense-app-mqtt.png" alt="X-Sense app, Connect to Home Assistant screen: MQTT switched on, IP address of Homebridge, port 1883, account xsense and password" width="300">
+
+The screen in the X-Sense app (in Dutch), before saving. At "Set-your-own", enter the IP address of your Homebridge device.
 
 In Docker, the MQTT port must be reachable from your network (host networking, or publish the port).
 

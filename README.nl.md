@@ -23,9 +23,14 @@ De plug-in staat nog niet op npm. Voer dit uit in de opslagmap van Homebridge (m
 ## Instellen
 
 1. Open de plug-in-instellingen in Homebridge, verzin een wachtwoord en herstart Homebridge.
-2. Open in de X-Sense-app de instellingen van het basisstation en kies "Connect to Home Assistant".
+2. Open in de X-Sense-app de instellingen van het basisstation en kies "Verbinden met Home Assistant".
 3. Vul het IP-adres van Homebridge, de poort (1883), gebruikersnaam `xsense` en je wachtwoord in.
-4. De melders verschijnen binnen ongeveer een minuut. Hun nummers staan in het logboek.
+4. Tik op "Opslaan". De MQTT-status hoort dan te veranderen in verbonden.
+5. De melders verschijnen binnen ongeveer een minuut. Hun nummers staan in het logboek.
+
+<img src="docs/xsense-app-mqtt.png" alt="X-Sense-app, scherm Verbinden met Home Assistant: MQTT aan, IP-adres van Homebridge, poort 1883, account xsense en wachtwoord" width="300">
+
+Het scherm in de X-Sense-app, voor het opslaan. Vul bij "Set-your-own" het IP-adres van je Homebridge-apparaat in.
 
 Voorbeeld voor `config.json`:
 
