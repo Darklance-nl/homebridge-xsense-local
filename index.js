@@ -16,10 +16,10 @@ class XSenseLocalPlatform {
     this.Service = api.hap.Service;
     this.Characteristic = api.hap.Characteristic;
     this.switches = { self_test: !!this.config.selfTestSwitch, mute: !!this.config.muteSwitch };
-    this.stations = new Map(); // serienummer -> online
+    this.stations = new Map(); // serial number -> online
     this.cached = [];
-    this.detectors = new Map(); // station_nummer -> Detector
-    this.pending = new Map(); // requestId -> omschrijving
+    this.detectors = new Map(); // station_number -> Detector
+    this.pending = new Map(); // requestId -> description
     this.warned = new Set();
 
     api.on('didFinishLaunching', () => this.start());
@@ -45,34 +45,34 @@ class XSenseLocalPlatform {
     const { username = 'xsense', password } = this.config;
     const port = Number(this.config.port) || 1883;
     if (!password) {
-      this.log.error('Stel eerst een wachtwoord in bij de plug-in-instellingen. De MQTT-broker is niet gestart.');
+      this.log.error('Set a password in the plugin settings first. The MQTT broker was not started.');
       return;
     }
 
     this.broker = new MqttBroker({ port, username, password });
     this.broker.on('message', (topic, payload, { clientId }) => {
-      if (clientId === null) return; // eigen opdracht
+      if (clientId === null) return; // our own command
       try {
         parseMessage(topic, payload).forEach((event) => this.handle(event));
       } catch (err) {
-        this.log.error(`Fout bij verwerken van ${topic}: ${err.stack}`);
+        this.log.error(`Error while processing ${topic}: ${err.stack}`);
       }
     });
-    this.broker.on('client', (c) => this.log.info(`Verbonden via MQTT: ${c.clientId} (${c.address})`));
-    this.broker.on('clientGone', (c) => this.log.warn(`MQTT-verbinding verbroken: ${c.clientId} (${c.reason})`));
-    this.broker.on('authFailed', (c) => this.log.warn(`Verkeerde gebruikersnaam of wachtwoord vanaf ${c.address}`));
-    this.broker.on('error', (err) => this.log.error(`MQTT-broker: ${err.message}`));
+    this.broker.on('client', (c) => this.log.info(`Connected over MQTT: ${c.clientId} (${c.address})`));
+    this.broker.on('clientGone', (c) => this.log.warn(`MQTT connection lost: ${c.clientId} (${c.reason})`));
+    this.broker.on('authFailed', (c) => this.log.warn(`Wrong user name or password from ${c.address}`));
+    this.broker.on('error', (err) => this.log.error(`MQTT broker: ${err.message}`));
 
     try {
       await this.broker.start();
     } catch (err) {
       this.log.error(err.code === 'EADDRINUSE'
-        ? `Poort ${port} is al in gebruik. Kies een andere poort in de instellingen, bijvoorbeeld 1884.`
-        : `MQTT-broker kon niet starten: ${err.message}`);
+        ? `Port ${port} is already in use. Choose another port in the settings, for example 1884.`
+        : `Could not start the MQTT broker: ${err.message}`);
       return;
     }
     const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i.family === 'IPv4' && !i.internal).map((i) => i.address);
-    this.log.info(`Wacht op het basisstation. Vul in de X-Sense-app in: adres ${ips.join(' of ')}, poort ${port}, gebruiker ${username}`);
+    this.log.info(`Waiting for the base station. Enter in the X-Sense app: address ${ips.join(' or ')}, port ${port}, account ${username}`);
 
     this.timer = setInterval(() => this.detectors.forEach((d) => d.refresh()), 60 * 1000);
     this.timer.unref();
@@ -87,7 +87,7 @@ class XSenseLocalPlatform {
   handle(event) {
     if (event.type === 'station') {
       if (this.stations.get(event.station) !== event.online) {
-        this.log[event.online ? 'info' : 'warn'](`Basisstation ${event.station} is ${event.online ? 'online' : 'offline'}`);
+        this.log[event.online ? 'info' : 'warn'](`Base station ${event.station} is ${event.online ? 'online' : 'offline'}`);
       }
       this.stations.set(event.station, event.online);
       this.detectors.forEach((d) => { if (d.accessory.context.station === event.station) d.refresh(); });
@@ -103,12 +103,12 @@ class XSenseLocalPlatform {
     }
     if (event.type === 'unknown') {
       const id = `${event.key}:${event.status}`;
-      if (!this.warned.has(id)) this.log.warn(`Onbekende waarde voor ${event.key} van melder ${event.number}: ${event.status}`);
+      if (!this.warned.has(id)) this.log.warn(`Unknown value for ${event.key} of alarm ${event.number}: ${event.status}`);
       this.warned.add(id);
       return;
     }
 
-    // Een bericht van een melder bewijst dat het station er is, ook als "online" gemist is.
+    // A message from an alarm proves the station is there, even if "online" was missed.
     if (event.type === 'state' && !this.stations.has(event.station)) this.stations.set(event.station, true);
 
     const detector = this.detectorFor(event);
@@ -134,17 +134,17 @@ class XSenseLocalPlatform {
     detector.setInfo({ model });
     this.detectors.set(id, detector);
     this.api.registerPlatformAccessories(PLUGIN, PLATFORM, [accessory]);
-    this.log.info(`Nieuwe melder: ${name} (nummer ${number})`);
+    this.log.info(`New alarm: ${name} (number ${number})`);
     return detector;
   }
 
   async sendCommand(detector, cmd) {
     const { station, number } = detector.accessory.context;
     const topic = `xsense/sbs50/${station}/device/${number}/cmd`;
-    const what = `${cmd === 'mute' ? 'Dempen' : 'Zelftest'} ${detector.accessory.displayName}`;
-    // Na (her)verbinden luistert het station pas na ongeveer 40 seconden naar opdrachten.
+    const what = `${cmd === 'mute' ? 'Mute' : 'Self-test'} ${detector.accessory.displayName}`;
+    // After (re)connecting, the station only listens for commands after about 40 seconds.
     if (!this.broker || !await this.broker.waitForSubscriber(topic, 60 * 1000)) {
-      this.log.warn(`${what}: niet verstuurd, het basisstation luistert niet`);
+      this.log.warn(`${what}: not sent, the base station is not listening`);
       return;
     }
     const payload = buildCommand(cmd);
@@ -152,7 +152,7 @@ class XSenseLocalPlatform {
     this.pending.set(requestId, what);
     setTimeout(() => this.pending.delete(requestId), 5 * 60 * 1000).unref();
     this.broker.publish(topic, payload);
-    this.log.info(`${what}: verstuurd`);
+    this.log.info(`${what}: sent`);
   }
 }
 
