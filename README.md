@@ -24,10 +24,10 @@ The plugin has its own small MQTT broker, so you do not need Home Assistant or M
 
 ## Install
 
-The plugin is not on npm yet. Run this in your Homebridge storage folder (usually `/var/lib/homebridge`, or `/homebridge` in Docker):
+Search for `homebridge-xsense-local` under **Plugins** in the Homebridge UI, or run this in your Homebridge storage folder (usually `/var/lib/homebridge`, or `/homebridge` in Docker):
 
 ```bash
-npm install git+https://github.com/Darklance-nl/homebridge-xsense-local.git
+npm install homebridge-xsense-local
 ```
 
 ## Set up
@@ -38,7 +38,7 @@ npm install git+https://github.com/Darklance-nl/homebridge-xsense-local.git
 4. Tap save ("Opslaan"). The MQTT status should change to connected.
 5. The alarms appear within about a minute. Their numbers are shown in the Homebridge log.
 
-<img src="docs/xsense-app-mqtt.png" alt="X-Sense app, Connect to Home Assistant screen: MQTT switched on, IP address of Homebridge, port 1883, account xsense and password" width="300">
+<img src="https://raw.githubusercontent.com/Darklance-nl/homebridge-xsense-local/main/docs/xsense-app-mqtt.png" alt="X-Sense app, Connect to Home Assistant screen: MQTT switched on, IP address of Homebridge, port 1883, account xsense and password" width="300">
 
 The screen in the X-Sense app (in Dutch), before saving. At "Set-your-own", enter the IP address of your Homebridge device.
 

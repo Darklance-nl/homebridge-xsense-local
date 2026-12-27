@@ -16,9 +16,9 @@ De plug-in bevat een eigen kleine MQTT-broker. Home Assistant of Mosquitto is ni
 
 ## Installeren
 
-De plug-in staat nog niet op npm. Voer dit uit in de opslagmap van Homebridge (meestal `/var/lib/homebridge`, in Docker `/homebridge`):
+Zoek `homebridge-xsense-local` op bij **Plug-ins** in Homebridge, of voer dit uit in de opslagmap van Homebridge (meestal `/var/lib/homebridge`, in Docker `/homebridge`):
 
-    npm install git+https://github.com/Darklance-nl/homebridge-xsense-local.git
+    npm install homebridge-xsense-local
 
 ## Instellen
 
