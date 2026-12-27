@@ -70,8 +70,6 @@ Example for `config.json`:
 | `selfTestSwitch` | `false` | Show a switch that starts a self-test |
 | `muteSwitch` | `false` | Show a switch that mutes an alarm |
 
-The settings screen and the log messages are in Dutch for now.
-
 ## What you see in HomeKit
 
 - Smoke, carbon monoxide (including ppm), low battery, fault and end of life

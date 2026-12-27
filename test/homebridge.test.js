@@ -1,6 +1,6 @@
 'use strict';
 
-// Speelt berichten van een basisstation af via echte MQTT en controleert de echte HomeKit-waarden (hap-nodejs).
+// Replays messages of a base station over real MQTT and checks the real HomeKit values (hap-nodejs).
 const test = require('node:test');
 const assert = require('node:assert');
 const net = require('node:net');
@@ -24,7 +24,7 @@ async function until(check, what) {
     if (check()) return;
     await new Promise((r) => setTimeout(r, 20));
   }
-  assert.fail(`niet gebeurd binnen 3 s: ${what}`);
+  assert.fail(`did not happen within 3 s: ${what}`);
 }
 
 async function launch(config = {}, cached = []) {
@@ -43,7 +43,7 @@ async function launch(config = {}, cached = []) {
   require('../index.js')(api);
   cached.forEach((a) => { accessories.set(a.context.number, a); platform.configureAccessory(a); });
   api.emit('didFinishLaunching');
-  if (!config.expectNoBroker) await until(() => platform.broker?.listening, 'broker gestart');
+  if (!config.expectNoBroker) await until(() => platform.broker?.listening, 'broker started');
 
   const read = (nr, service, characteristic) => {
     const s = accessories.get(nr).getService(hap.Service[service]);
@@ -58,7 +58,7 @@ async function station(port, options = {}) {
   return client;
 }
 
-/** Start de plug-in met een verbonden station dat de opgenomen berichten heeft verstuurd. */
+/** Starts the plugin with a connected station that has sent the recorded messages. */
 async function scenario(config, run, options) {
   const hb = await launch(config);
   const client = await station(hb.port, options);
@@ -73,63 +73,63 @@ async function scenario(config, run, options) {
 
 const noResponse = (err) => (err.hapStatus ?? err) === -70402;
 
-test('maakt melders aan en toont ze als veilig', () => scenario({ devices: [{ id: '3', name: 'Overloop' }] }, async ({ accessories, read }) => {
-  assert.equal(accessories.get('00000003').displayName, 'Overloop');
+test('creates alarms and shows them as safe', () => scenario({ devices: [{ id: '3', name: 'Landing' }] }, async ({ accessories, read }) => {
+  assert.equal(accessories.get('00000003').displayName, 'Landing');
   assert.equal(accessories.get('00000001').displayName, 'XC01-M 1');
   assert.equal(await read('00000003', 'SmokeSensor', 'SmokeDetected'), 0);
   assert.equal(await read('00000001', 'CarbonMonoxideSensor', 'CarbonMonoxideDetected'), 0);
   assert.equal(await read('00000003', 'Battery', 'StatusLowBattery'), 0);
 }));
 
-test('rook-, CO- en hittealarm komen in HomeKit aan en gaan weer weg', () => scenario({}, async ({ hap, accessories, read, logs }, client) => {
+test('smoke, CO and heat alarms reach HomeKit and clear again', () => scenario({}, async ({ hap, accessories, read, logs }, client) => {
   await client.publishAsync(topicOf('00000002', 'heatalarm', 'config'), JSON.stringify({ device: { model: 'XH02-M', sw_version: 'v1.0.0' } }), { qos: 1 });
   await client.publishAsync(topicOf('00000002', 'heatalarm'), status('Cleared'), { qos: 1 });
-  await until(() => accessories.has('00000002'), 'hittemelder aangemaakt');
+  await until(() => accessories.has('00000002'), 'heat alarm created');
   for (const [nr, key, service, characteristic] of [
     ['00000003', 'smokealarm', 'SmokeSensor', 'SmokeDetected'],
     ['00000001', 'coalarm', 'CarbonMonoxideSensor', 'CarbonMonoxideDetected'],
     ['00000002', 'heatalarm', 'SmokeSensor', 'SmokeDetected'],
   ]) {
-    // 'change' is wat HomeKit als melding naar de Woning-app stuurt
+    // 'change' is what HomeKit sends to the Home app as an event
     const changes = [];
     accessories.get(nr).getService(hap.Service[service]).getCharacteristic(hap.Characteristic[characteristic]).on('change', (c) => changes.push(c.newValue));
     await client.publishAsync(topicOf(nr, key), status('Detected'), { qos: 1 });
-    await until(() => changes.includes(1), `${key} gemeld`);
+    await until(() => changes.includes(1), `${key} reported`);
     assert.equal(await read(nr, service, characteristic), 1);
     await client.publishAsync(topicOf(nr, key), status('Cleared'), { qos: 1 });
-    await until(() => changes.at(-1) === 0, `${key} voorbij`);
+    await until(() => changes.at(-1) === 0, `${key} cleared`);
   }
   assert.equal(logs.filter((l) => l.startsWith('warn: ALARM')).length, 3);
 }));
 
-test('CO-waarde, lege batterij en storing', () => scenario({}, async ({ read, platform }, client) => {
+test('CO level, low battery and fault', () => scenario({}, async ({ read, platform }, client) => {
   await client.publishAsync(topicOf('00000001', 'co_ppm', 'state', 'sensor'), '42', { qos: 1 });
   await client.publishAsync(topicOf('00000003', 'battery'), status('Low'), { qos: 1 });
   await client.publishAsync(topicOf('00000003', 'smokefault'), status('Fault'), { qos: 1 });
-  await until(() => platform.detectors.get(`${STATION}_00000003`).values.smokefault === true, 'storing');
+  await until(() => platform.detectors.get(`${STATION}_00000003`).values.smokefault === true, 'fault');
   assert.equal(await read('00000001', 'CarbonMonoxideSensor', 'CarbonMonoxideLevel'), 42);
   assert.equal(await read('00000003', 'Battery', 'StatusLowBattery'), 1);
   assert.equal(await read('00000003', 'SmokeSensor', 'StatusFault'), 1);
 }));
 
-test('valt het station weg, dan "Geen reactie"; een lopend alarm blijft staan', () => scenario({}, async ({ read, platform }, client) => {
+test('station gone: "No Response"; an active alarm stays', () => scenario({}, async ({ read, platform }, client) => {
   await client.publishAsync(topicOf('00000001', 'coalarm'), status('Detected'), { qos: 1 });
-  client.stream.destroy(); // stroom of wifi weg: de broker verstuurt de last will
+  client.stream.destroy(); // power or wifi gone: the broker sends the last will
   await until(() => platform.stations.get(STATION) === false, 'station offline');
   await assert.rejects(read('00000003', 'SmokeSensor', 'SmokeDetected'), noResponse);
   assert.equal(await read('00000001', 'CarbonMonoxideSensor', 'CarbonMonoxideDetected'), 1);
 }, { will: { topic: `xsense/sbs50/${STATION}/availability`, payload: 'offline', qos: 1, retain: true } }));
 
-test('melder offline of 35 minuten stil geeft "Geen reactie"', () => scenario({}, async ({ read, platform }, client) => {
+test('alarm offline or silent for 35 minutes gives "No Response"', () => scenario({}, async ({ read, platform }, client) => {
   const smoke = platform.detectors.get(`${STATION}_00000003`);
   smoke.lastSeen = Date.now() - STALE_AFTER_MS - 1;
   await assert.rejects(read('00000003', 'SmokeSensor', 'SmokeDetected'), noResponse);
   await client.publishAsync(topicOf('00000003', 'online'), status('Offline'), { qos: 1 });
-  await until(() => smoke.values.online === false, 'melder offline');
+  await until(() => smoke.values.online === false, 'alarm offline');
   await assert.rejects(read('00000003', 'SmokeSensor', 'SmokeDetected'), noResponse);
 }));
 
-test('na een herstart eerst "Geen reactie", niet "veilig"', async () => {
+test('after a restart first "No Response", not "safe"', async () => {
   let cached;
   await scenario({}, async ({ accessories }) => { cached = [...accessories.values()]; });
   const hb = await launch({}, cached);
@@ -138,20 +138,20 @@ test('na een herstart eerst "Geen reactie", niet "veilig"', async () => {
   } finally { hb.stop(); }
 });
 
-test('onbekende waarde verandert niets en wordt gemeld', () => scenario({}, async ({ read, logs }, client) => {
-  await client.publishAsync(topicOf('00000003', 'smokealarm'), status('Raar'), { qos: 1 });
-  await until(() => logs.some((l) => l.includes('Onbekende waarde voor smokealarm')), 'waarschuwing');
+test('unknown value changes nothing and is reported', () => scenario({}, async ({ read, logs }, client) => {
+  await client.publishAsync(topicOf('00000003', 'smokealarm'), status('Odd'), { qos: 1 });
+  await until(() => logs.some((l) => l.includes('Unknown value for smokealarm')), 'warning');
   assert.equal(await read('00000003', 'SmokeSensor', 'SmokeDetected'), 0);
 }));
 
-test('verborgen melder wordt niet aangemaakt', () => scenario({ devices: [{ id: '#3', ignore: true }] }, async ({ accessories }) => {
+test('hidden alarm is not created', () => scenario({ devices: [{ id: '#3', ignore: true }] }, async ({ accessories }) => {
   assert.ok(accessories.has('00000001'));
   assert.ok(!accessories.has('00000003'));
 }));
 
-test('zelftestknop stuurt de opdracht naar het station', () => scenario({ selfTestSwitch: true }, async ({ hap, accessories }, client) => {
+test('self-test switch sends the command to the station', () => scenario({ selfTestSwitch: true }, async ({ hap, accessories }, client) => {
   await client.publishAsync(topicOf('00000003', 'self_test', 'config', 'button'), JSON.stringify({ device: { model: 'XS0B-MR' } }), { qos: 1 });
-  await until(() => accessories.get('00000003').getService(hap.Service.Switch), 'knop');
+  await until(() => accessories.get('00000003').getService(hap.Service.Switch), 'switch');
   const got = new Promise((resolve) => client.on('message', (topic, payload) => resolve([topic, JSON.parse(payload)])));
   await client.subscribeAsync(`xsense/sbs50/${STATION}/device/00000003/cmd`);
   await accessories.get('00000003').getService(hap.Service.Switch).getCharacteristic(hap.Characteristic.On).handleSetRequest(true);
@@ -160,21 +160,21 @@ test('zelftestknop stuurt de opdracht naar het station', () => scenario({ selfTe
   assert.equal(payload.cmd, 'self_test');
 }));
 
-test('verkeerd wachtwoord wordt geweigerd, zonder wachtwoord start de broker niet', async () => {
+test('wrong password is refused, without a password the broker does not start', async () => {
   const hb = await launch();
   try {
-    await assert.rejects(station(hb.port, { password: 'fout' }));
-    assert.ok(hb.logs.some((l) => l.includes('Verkeerde gebruikersnaam of wachtwoord')));
+    await assert.rejects(station(hb.port, { password: 'wrong' }));
+    assert.ok(hb.logs.some((l) => l.includes('Wrong user name or password')));
   } finally { hb.stop(); }
   const none = await launch({ password: '', expectNoBroker: true });
   assert.equal(none.platform.broker, undefined);
-  assert.ok(none.logs.some((l) => l.startsWith('error: Stel eerst een wachtwoord in')));
+  assert.ok(none.logs.some((l) => l.startsWith('error: Set a password in the plugin settings')));
 });
 
-test('berichten: thermo-hygrometer, kapotte invoer en opdrachten', () => {
+test('messages: thermo-hygrometer, broken input and commands', () => {
   const events = parseMessage(`xsense/sbs50/${STATION}_00000009/state`, Buffer.from('{"temperature":21.5,"humidity":null,"batteryLow":false,"online":true}'));
   assert.deepEqual(events.map((e) => [e.key, e.value]), [['temperature', 21.5], ['battery', false], ['online', true]]);
-  assert.deepEqual(parseMessage(topicOf('00000003', 'smokealarm', 'config'), Buffer.from('{kapot')), []);
-  assert.equal(parseMessage(topicOf('00000003', 'smokealarm'), Buffer.from('{kapot'))[0].type, 'unknown');
+  assert.deepEqual(parseMessage(topicOf('00000003', 'smokealarm', 'config'), Buffer.from('{broken')), []);
+  assert.equal(parseMessage(topicOf('00000003', 'smokealarm'), Buffer.from('{broken'))[0].type, 'unknown');
   assert.notEqual(JSON.parse(buildCommand('mute')).requestId, JSON.parse(buildCommand('mute')).requestId);
 });
