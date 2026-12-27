@@ -5,6 +5,11 @@ De plug-in bevat een eigen kleine MQTT-broker. Home Assistant of Mosquitto is ni
 
 [English](README.md)
 
+**Werkt zonder cloud.** De SBS50 praat rechtstreeks met Homebridge op je eigen netwerk. De plug-in heeft geen X-Sense-account, internetverbinding of servers van X-Sense nodig.
+De X-Sense-app gebruik je alleen om nieuwe melders aan het basisstation toe te voegen en de verbinding één keer in te stellen.
+
+Andere Homebridge-plug-ins voor X-Sense, zoals `homebridge-x-sense` en `homebridge-x-sense-v2`, loggen met je account in op de X-Sense-cloud. Kies een daarvan als je wifi-melders zonder SBS50 hebt.
+
 > **Bèta.** Aanmelden en verbinden werkt op een echte SBS50 met 8 melders. Of een echt alarm in HomeKit aankomt,
 > is nog niet bevestigd; dat is alleen getest met nagebootste berichten. Vertrouw altijd eerst op de sirenes en de X-Sense-app.
 

@@ -5,6 +5,11 @@ The plugin has its own small MQTT broker, so you do not need Home Assistant or M
 
 [Nederlandse uitleg](README.nl.md)
 
+**Works without the cloud.** The SBS50 talks directly to Homebridge on your own network. The plugin needs no X-Sense account, no internet connection and no X-Sense servers.
+You only need the X-Sense app to add new alarms to the base station and to set up the connection once.
+
+Other Homebridge plugins for X-Sense, such as `homebridge-x-sense` and `homebridge-x-sense-v2`, log in to the X-Sense cloud with your account. Choose one of those if you have Wi-Fi alarms without an SBS50.
+
 > **Beta.** This is an addition to your alarms, never a replacement. Always rely on the sirens and the X-Sense app first.
 > HomeKit notifications can be late or missing when Homebridge, your network or your home hub is down.
 
